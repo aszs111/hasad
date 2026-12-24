@@ -159,7 +159,7 @@ fun ChannelScreen(id: Long, onBack: () -> Unit) {
         }
         items(files, key = { it.id }) { f ->
             Column(Modifier.padding(horizontal = 14.dp)) {
-                FileRow(f, s, progress = progress[f.id], onClick = { if (f.status == FileStatus.DONE) openFile(ctx, f) })
+                FileRow(f, s, progress = progress[f.id], onClick = { if (f.status == FileStatus.DONE) { if (Maqruat.isBook(f)) Maqruat.send(f) else openFile(ctx, f) } })
                 HorizontalDivider(color = C.line.copy(alpha = 0.5f))
             }
         }

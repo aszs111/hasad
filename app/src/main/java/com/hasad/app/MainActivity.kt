@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
@@ -51,6 +52,7 @@ sealed class Screen {
     data object Channels : Screen()
     data object Library : Screen()
     data object Settings : Screen()
+    data object Maqruat : Screen()
     data class Add(val link: String = "") : Screen()
     data class Channel(val id: Long) : Screen()
 }
@@ -58,12 +60,14 @@ sealed class Screen {
 class MainActivity : ComponentActivity() {
 
     private val sharedLink = mutableStateOf<String?>(null)
+    private val pickForWeb = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> com.hasad.app.ui.Maqruat.onChooserResult(r.resultCode, r.data) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= 33) registerForActivityResult(ActivityResultContracts.RequestPermission()) {}.launch(Manifest.permission.POST_NOTIFICATIONS)
         handleIntent(intent)
+        com.hasad.app.ui.Maqruat.launchChooser = { i -> pickForWeb.launch(i) }
         setContent { Root() }
     }
 
@@ -106,6 +110,9 @@ class MainActivity : ComponentActivity() {
         fun go(x: Screen) { stack = stack + x }
         fun tab(x: Screen) { stack = listOf(x) }
         fun back() { if (stack.size > 1) stack = stack.dropLast(1) }
+        val wantMq = com.hasad.app.ui.Maqruat.open.value
+        androidx.compose.runtime.LaunchedEffect(wantMq) { if (wantMq) { stack = listOf(Screen.Maqruat); com.hasad.app.ui.Maqruat.open.value = false } }
+        BackHandler(cur == Screen.Maqruat) { if (!com.hasad.app.ui.Maqruat.back()) tab(Screen.Library) }
         BackHandler(stack.size > 1) { back() }
 
         Column(Modifier.fillMaxSize()) {
@@ -114,6 +121,7 @@ class MainActivity : ComponentActivity() {
                     Screen.Channels -> ChannelsScreen(onOpen = { go(Screen.Channel(it)) }, onAdd = { go(Screen.Add()) }, onToggleLang = onToggleLang)
                     Screen.Library -> LibraryScreen()
                     Screen.Settings -> SettingsScreen(onToggleLang = onToggleLang)
+                    Screen.Maqruat -> com.hasad.app.ui.MaqruatScreen()
                     is Screen.Add -> AddChannelScreen(cur.link, onBack = { back() }, onDone = { id -> stack = listOf(Screen.Channels, Screen.Channel(id)) })
                     is Screen.Channel -> ChannelScreen(cur.id, onBack = { back() })
                 }
@@ -125,6 +133,7 @@ class MainActivity : ComponentActivity() {
                 NavigationBar(containerColor = C.surface) {
                     NavigationBarItem(root == Screen.Channels, { tab(Screen.Channels) }, { Icon(Icons.Filled.ViewList, null) }, label = { Text(s.channels) }, colors = colors)
                     NavigationBarItem(root == Screen.Library, { tab(Screen.Library) }, { Icon(Icons.Filled.LocalLibrary, null) }, label = { Text(s.library) }, colors = colors)
+                    NavigationBarItem(root == Screen.Maqruat, { tab(Screen.Maqruat) }, { Icon(Icons.AutoMirrored.Filled.MenuBook, null) }, label = { Text(if (s.ar) "مقروءات" else "Maqruat") }, colors = colors)
                     NavigationBarItem(root == Screen.Settings, { tab(Screen.Settings) }, { Icon(Icons.Filled.Settings, null) }, label = { Text(s.settings) }, colors = colors)
                 }
             }

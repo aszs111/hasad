@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
@@ -133,7 +134,7 @@ fun LibraryScreen() {
         }
         items(results, key = { it.id }) { f ->
             Column(Modifier.padding(horizontal = 14.dp)) {
-                FileRow(f, s, highlight = q, showChannel = true, onClick = { openFile(ctx, f) }) {
+                FileRow(f, s, highlight = q, showChannel = true, onClick = { if (Maqruat.isBook(f)) Maqruat.send(f) else openFile(ctx, f) }) {
                     var menu by remember { mutableStateOf(false) }
                     IconButton(onClick = { db.toggleFavorite(f.id) }) {
                         Icon(if (f.favorite) Icons.Filled.Star else Icons.Filled.StarBorder, null, tint = if (f.favorite) C.amber else C.sub, modifier = Modifier.size(20.dp))
@@ -145,6 +146,8 @@ fun LibraryScreen() {
                             shelves.forEach { sh ->
                                 DropdownMenuItem(text = { Text((if (sh.id in mine) "✓ " else "") + sh.name) }, onClick = { db.toggleShelfItem(sh.id, f.id); menu = false })
                             }
+                            if (Maqruat.isBook(f)) DropdownMenuItem(text = { Text(if (s.ar) "اقرأ في مقروءات" else "Read in Maqruat") }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.MenuBook, null) }, onClick = { menu = false; Maqruat.send(f) })
+                            DropdownMenuItem(text = { Text(if (s.ar) "افتح بتطبيق آخر" else "Open with…") }, onClick = { menu = false; openFile(ctx, f) })
                             DropdownMenuItem(text = { Text(s.share) }, leadingIcon = { Icon(Icons.Filled.Share, null) }, onClick = { menu = false; shareFile(ctx, f) })
                         }
                     }
